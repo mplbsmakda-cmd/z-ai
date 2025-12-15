@@ -1,20 +1,20 @@
 'use client'
 
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Card, CardContent } from '@/components/ui/card'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { 
-  User, 
-  Lock, 
-  Mail, 
-  Visibility, 
-  VisibilityOff,
-  ArrowForward 
-} from 'lucide-react'
+
+// Helper function untuk redirect berdasarkan role
+function getRedirectPath(role: string): string {
+  switch (role) {
+    case 'admin':
+      return '/admin/dashboard'
+    case 'teacher':
+      return '/teacher/dashboard'
+    case 'student':
+      return '/student/dashboard'
+    default:
+      return '/dashboard'
+  }
+}
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
@@ -22,6 +22,7 @@ export default function LoginPage() {
   const [agreeTerms, setAgreeTerms] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
+  const [activeTab, setActiveTab] = useState<'login' | 'register'>('login')
 
   // Form states
   const [loginForm, setLoginForm] = useState({
@@ -54,12 +55,11 @@ export default function LoginPage() {
 
       if (response.ok) {
         setMessage({ type: 'success', text: data.message })
-        // Simpan user data ke localStorage (dalam aplikasi nyata gunakan session management)
-        localStorage.setItem('user', JSON.stringify(data.user))
         
-        // Redirect ke dashboard setelah 2 detik
+        // Redirect ke dashboard berdasarkan role setelah 2 detik
         setTimeout(() => {
-          window.location.href = '/dashboard'
+          const redirectPath = getRedirectPath(data.user.role)
+          window.location.href = redirectPath
         }, 2000)
       } else {
         setMessage({ type: 'error', text: data.error })
@@ -96,10 +96,8 @@ export default function LoginPage() {
       if (response.ok) {
         setMessage({ type: 'success', text: data.message })
         
-        // Switch to login tab setelah registrasi berhasil
         setTimeout(() => {
-          document.querySelector('[value="login"]')?.click()
-          // Reset form
+          setActiveTab('login')
           setRegisterForm({ fullname: '', nis: '', email: '', password: '' })
           setAgreeTerms(false)
         }, 2000)
@@ -171,6 +169,26 @@ export default function LoginPage() {
             <p className="text-slate-600 dark:text-slate-400">
               Portal E-Learning SMK LPPMRI 2 Kedungreja
             </p>
+            <div className="mt-4 flex gap-4 justify-center">
+              <a 
+                href="/setup"
+                className="text-xs text-slate-500 hover:text-emerald-600 transition-colors underline"
+              >
+                🔧 Setup Database
+              </a>
+              <a 
+                href="/admin-setup"
+                className="text-xs text-slate-500 hover:text-emerald-600 transition-colors underline"
+              >
+                👑 Create Admin
+              </a>
+              <a 
+                href="/admin-signup"
+                className="text-xs text-slate-500 hover:text-red-600 transition-colors underline"
+              >
+                🔐 Admin Registration
+              </a>
+            </div>
           </div>
 
           {/* Message Display */}
@@ -184,223 +202,249 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* Auth Tabs */}
-          <Tabs defaultValue="login" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-8 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-              <TabsTrigger 
-                value="login" 
-                className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:dark:bg-slate-700"
+          {/* Tab Navigation */}
+          <div className="mb-8">
+            <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+              <button
+                onClick={() => setActiveTab('login')}
+                className={`flex-1 py-2 px-4 text-sm font-semibold rounded-lg transition-all duration-200 ${
+                  activeTab === 'login'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
               >
                 Masuk
-              </TabsTrigger>
-              <TabsTrigger 
-                value="register" 
-                className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:dark:bg-slate-700"
+              </button>
+              <button
+                onClick={() => setActiveTab('register')}
+                className={`flex-1 py-2 px-4 text-sm font-semibold rounded-lg transition-all duration-200 ${
+                  activeTab === 'register'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
               >
                 Daftar
-              </TabsTrigger>
-            </TabsList>
+              </button>
+            </div>
+          </div>
 
-            {/* Login Form */}
-            <TabsContent value="login" className="space-y-6">
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="username" className="text-slate-700 dark:text-slate-300">
-                    NIS / Username
-                  </Label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
-                    <Input
-                      id="username"
-                      type="text"
-                      placeholder="Masukkan NIS atau Username"
-                      className="pl-10 h-12 rounded-xl border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 focus:border-emerald-500 focus:ring-emerald-500/20"
-                      value={loginForm.username}
-                      onChange={(e) => setLoginForm({...loginForm, username: e.target.value})}
-                      required
-                    />
+          {/* Login Form */}
+          {activeTab === 'login' && (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-slate-700 dark:text-slate-300 text-sm font-medium">
+                  NIS / Username
+                </label>
+                <div className="relative">
+                  <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
                   </div>
+                  <input
+                    type="text"
+                    placeholder="Masukkan NIS atau Username"
+                    className="w-full pl-10 pr-4 h-12 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    value={loginForm.username}
+                    onChange={(e) => setLoginForm({...loginForm, username: e.target.value})}
+                    required
+                  />
                 </div>
+              </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-slate-700 dark:text-slate-300">
-                    Kata Sandi
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Masukkan kata sandi"
-                      className="pl-10 pr-10 h-12 rounded-xl border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 focus:border-emerald-500 focus:ring-emerald-500/20"
-                      value={loginForm.password}
-                      onChange={(e) => setLoginForm({...loginForm, password: e.target.value})}
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-emerald-500 transition-colors"
-                    >
-                      {showPassword ? <VisibilityOff className="w-5 h-5" /> : <Visibility className="w-5 h-5" />}
-                    </button>
+              <div className="space-y-2">
+                <label className="text-slate-700 dark:text-slate-300 text-sm font-medium">
+                  Kata Sandi
+                </label>
+                <div className="relative">
+                  <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
                   </div>
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Masukkan kata sandi"
+                    className="w-full pl-10 pr-12 h-12 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    value={loginForm.password}
+                    onChange={(e) => setLoginForm({...loginForm, password: e.target.value})}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-emerald-500 transition-colors"
+                  >
+                    {showPassword ? (
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                      </svg>
+                    ) : (
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    )}
+                  </button>
                 </div>
+              </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox 
-                      id="remember" 
-                      checked={rememberMe}
-                      onCheckedChange={setRememberMe}
-                      className="border-slate-300 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
-                    />
-                    <Label 
-                      htmlFor="remember" 
-                      className="text-sm text-slate-600 dark:text-slate-400 cursor-pointer"
-                    >
-                      Ingat saya
-                    </Label>
-                  </div>
-                  <Button variant="link" className="text-emerald-600 hover:text-emerald-700 p-0 h-auto text-sm">
-                    Lupa Kata Sandi?
-                  </Button>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="remember"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-4 h-4 text-emerald-500 border-slate-300 rounded focus:ring-emerald-500"
+                  />
+                  <label htmlFor="remember" className="text-sm text-slate-600 dark:text-slate-400 cursor-pointer">
+                    Ingat saya
+                  </label>
                 </div>
+                <button type="button" className="text-sm text-emerald-600 hover:text-emerald-700 font-medium">
+                  Lupa Kata Sandi?
+                </button>
+              </div>
 
-                <Button 
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full h-12 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all duration-300"
-                >
-                  {isLoading ? 'Memproses...' : 'Masuk ke Akun'}
-                  <ArrowForward className="ml-2 w-5 h-5" />
-                </Button>
-              </form>
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full h-12 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+              >
+                {isLoading ? 'Memproses...' : 'Masuk ke Akun'}
+                {!isLoading && (
+                  <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
+                )}
+              </button>
 
               <div className="text-center text-sm text-slate-600 dark:text-slate-400">
                 Belum punya akun?{" "}
-                <Button 
-                  variant="link" 
-                  className="p-0 h-auto text-emerald-600 hover:text-emerald-700 font-semibold"
-                  onClick={() => document.querySelector('[value="register"]')?.click()}
+                <button 
+                  type="button"
+                  onClick={() => setActiveTab('register')}
+                  className="text-emerald-600 hover:text-emerald-700 font-semibold"
                 >
                   Daftar Sekarang
-                </Button>
+                </button>
               </div>
-            </TabsContent>
+            </form>
+          )}
 
-            {/* Register Form */}
-            <TabsContent value="register" className="space-y-4">
-              <form onSubmit={handleRegister} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="fullname" className="text-slate-700 dark:text-slate-300 text-sm">
-                      Nama Lengkap
-                    </Label>
-                    <Input
-                      id="fullname"
-                      type="text"
-                      placeholder="Nama Anda"
-                      className="h-11 rounded-xl border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 focus:border-emerald-500 focus:ring-emerald-500/20"
-                      value={registerForm.fullname}
-                      onChange={(e) => setRegisterForm({...registerForm, fullname: e.target.value})}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="nis" className="text-slate-700 dark:text-slate-300 text-sm">
-                      NIS
-                    </Label>
-                    <Input
-                      id="nis"
-                      type="text"
-                      placeholder="Nomor Induk"
-                      className="h-11 rounded-xl border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 focus:border-emerald-500 focus:ring-emerald-500/20"
-                      value={registerForm.nis}
-                      onChange={(e) => setRegisterForm({...registerForm, nis: e.target.value})}
-                      required
-                    />
-                  </div>
-                </div>
-
+          {/* Register Form */}
+          {activeTab === 'register' && (
+            <form onSubmit={handleRegister} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-slate-700 dark:text-slate-300 text-sm">
-                    Email
-                  </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="email@sekolah.sch.id"
-                      className="pl-10 h-11 rounded-xl border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 focus:border-emerald-500 focus:ring-emerald-500/20"
-                      value={registerForm.email}
-                      onChange={(e) => setRegisterForm({...registerForm, email: e.target.value})}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="reg-password" className="text-slate-700 dark:text-slate-300 text-sm">
-                    Kata Sandi
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
-                    <Input
-                      id="reg-password"
-                      type="password"
-                      placeholder="Buat kata sandi"
-                      className="pl-10 h-11 rounded-xl border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 focus:border-emerald-500 focus:ring-emerald-500/20"
-                      value={registerForm.password}
-                      onChange={(e) => setRegisterForm({...registerForm, password: e.target.value})}
-                      required
-                      minLength={6}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-2">
-                  <Checkbox 
-                    id="terms" 
-                    checked={agreeTerms}
-                    onCheckedChange={setAgreeTerms}
-                    className="mt-0.5 border-slate-300 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+                  <label className="text-slate-700 dark:text-slate-300 text-sm font-medium">
+                    Nama Lengkap
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Nama Anda"
+                    className="w-full px-4 h-11 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    value={registerForm.fullname}
+                    onChange={(e) => setRegisterForm({...registerForm, fullname: e.target.value})}
+                    required
                   />
-                  <Label 
-                    htmlFor="terms" 
-                    className="text-xs text-slate-600 dark:text-slate-400 leading-tight cursor-pointer"
-                  >
-                    Saya menyetujui{" "}
-                    <Button variant="link" className="p-0 h-auto text-emerald-600 hover:text-emerald-700 text-xs">
-                      Syarat & Ketentuan
-                    </Button>{" "}
-                    sekolah.
-                  </Label>
                 </div>
+                <div className="space-y-2">
+                  <label className="text-slate-700 dark:text-slate-300 text-sm font-medium">
+                    NIS
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Nomor Induk"
+                    className="w-full px-4 h-11 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    value={registerForm.nis}
+                    onChange={(e) => setRegisterForm({...registerForm, nis: e.target.value})}
+                    required
+                  />
+                </div>
+              </div>
 
-                <Button 
-                  type="submit"
-                  disabled={isLoading}
-                  variant="outline" 
-                  className="w-full h-11 rounded-full border-2 border-emerald-500 text-emerald-600 hover:bg-emerald-500 hover:text-white font-semibold transition-all duration-300"
-                >
-                  {isLoading ? 'Memproses...' : 'Buat Akun Siswa'}
-                </Button>
-              </form>
+              <div className="space-y-2">
+                <label className="text-slate-700 dark:text-slate-300 text-sm font-medium">
+                  Email
+                </label>
+                <div className="relative">
+                  <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <input
+                    type="email"
+                    placeholder="email@sekolah.sch.id"
+                    className="w-full pl-10 pr-4 h-11 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    value={registerForm.email}
+                    onChange={(e) => setRegisterForm({...registerForm, email: e.target.value})}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-slate-700 dark:text-slate-300 text-sm font-medium">
+                  Kata Sandi
+                </label>
+                <div className="relative">
+                  <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                  </div>
+                  <input
+                    type="password"
+                    placeholder="Buat kata sandi"
+                    className="w-full pl-10 pr-4 h-11 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    value={registerForm.password}
+                    onChange={(e) => setRegisterForm({...registerForm, password: e.target.value})}
+                    required
+                    minLength={6}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-start space-x-2">
+                <input
+                  type="checkbox"
+                  id="terms"
+                  checked={agreeTerms}
+                  onChange={(e) => setAgreeTerms(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 text-emerald-500 border-slate-300 rounded focus:ring-emerald-500"
+                />
+                <label htmlFor="terms" className="text-xs text-slate-600 dark:text-slate-400 leading-tight cursor-pointer">
+                  Saya menyetujui{" "}
+                  <button type="button" className="text-emerald-600 hover:text-emerald-700 underline text-xs">
+                    Syarat & Ketentuan
+                  </button>{" "}
+                  sekolah.
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full h-11 rounded-full border-2 border-emerald-500 text-emerald-600 hover:bg-emerald-500 hover:text-white font-semibold transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? 'Memproses...' : 'Buat Akun Siswa'}
+              </button>
 
               <div className="text-center text-sm text-slate-600 dark:text-slate-400">
                 Sudah punya akun?{" "}
-                <Button 
-                  variant="link" 
-                  className="p-0 h-auto text-emerald-600 hover:text-emerald-700 font-semibold"
-                  onClick={() => document.querySelector('[value="login"]')?.click()}
+                <button 
+                  type="button"
+                  onClick={() => setActiveTab('login')}
+                  className="text-emerald-600 hover:text-emerald-700 font-semibold"
                 >
                   Masuk di sini
-                </Button>
+                </button>
               </div>
-            </TabsContent>
-          </Tabs>
+            </form>
+          )}
         </div>
       </div>
     </div>

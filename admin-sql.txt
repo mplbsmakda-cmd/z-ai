@@ -1,0 +1,35 @@
+-- ================================
+-- CREATE ADMIN ACCOUNT
+-- SMK LPPMRI 2 Kedungreja
+-- ================================
+
+-- Login Credentials:
+-- Username: admin
+-- NIS: 3114891191  
+-- Password: admin123
+-- Role: admin
+
+INSERT INTO users (
+  email,
+  name,
+  username,
+  nis,
+  password,
+  role,
+  is_active,
+  created_at,
+  updated_at
+) VALUES (
+  'admin@smklppmri2.sch.id',
+  'Administrator SMK LPPMRI 2',
+  'admin',
+  '3114891191',
+  '$2b$12$kdNG8bucvTE2ZI1f/HLc9eOTsWoUjfwvRKQ.b67pWgorTJSPxK66u',
+  'admin',
+  true,
+  NOW(),
+  NOW()
+);
+
+-- Verify admin account created
+SELECT * FROM users WHERE nis = '3114891191';

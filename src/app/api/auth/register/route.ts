@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { supabaseAdmin } from '@/lib/supabase'
 import bcrypt from 'bcryptjs'
 
 export async function POST(request: NextRequest) {
@@ -22,10 +22,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Cek apakah NIS sudah terdaftar
-    const existingNis = await db.user.findUnique({
-      where: { nis: nis }
-    })
+    // Cek apakah NIS sudah terdaftar di Supabase
+    const { data: existingNis } = await supabaseAdmin
+      .from('users')
+      .select('nis')
+      .eq('nis', nis)
+      .single()
 
     if (existingNis) {
       return NextResponse.json(
@@ -34,10 +36,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Cek apakah email sudah terdaftar
-    const existingEmail = await db.user.findUnique({
-      where: { email: email }
-    })
+    // Cek apakah email sudah terdaftar di Supabase
+    const { data: existingEmail } = await supabaseAdmin
+      .from('users')
+      .select('email')
+      .eq('email', email)
+      .single()
 
     if (existingEmail) {
       return NextResponse.json(
@@ -52,17 +56,27 @@ export async function POST(request: NextRequest) {
     // Generate username dari email
     const username = email.split('@')[0]
 
-    // Buat user baru
-    const newUser = await db.user.create({
-      data: {
+    // Buat user baru di Supabase
+    const { data: newUser, error } = await supabaseAdmin
+      .from('users')
+      .insert({
         name: fullname,
         nis: nis,
         email: email,
         username: username,
         password: hashedPassword,
         role: 'student'
-      }
-    })
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Supabase error:', error)
+      return NextResponse.json(
+        { error: 'Gagal membuat akun' },
+        { status: 500 }
+      )
+    }
 
     // Return user data tanpa password
     const { password: _, ...userWithoutPassword } = newUser
